@@ -1,0 +1,18 @@
+services:
+  linuxlab:
+    build: .
+    container_name: linuxlab
+    hostname: linuxlab
+    ports:
+      - "7681:7681"   # terminal
+      - "8088:8088"   # painel lado a lado
+      - "8080:8080"   # usado pelo lab de rede
+    volumes:
+      - lab-home:/home/learner
+    cap_add: ["NET_ADMIN", "SYS_PTRACE"]
+    security_opt: ["seccomp=unconfined"]
+    tty: true
+    restart: unless-stopped
+
+volumes:
+  lab-home:

@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+set -uo pipefail
+
+LABS_DIR=/opt/labs
+STATE_DIR="$HOME/.linuxlab"
+DONE="$STATE_DIR/concluidos"
+CUR="$STATE_DIR/atual"
+WORK="$HOME/workspace"
+mkdir -p "$STATE_DIR" "$WORK"; touch "$DONE"
+
+R=$'\e[0m'; B=$'\e[1m'; G=$'\e[32m'; RD=$'\e[31m'; Y=$'\e[33m'; C=$'\e[36m'; D=$'\e[2m'
+
+die(){ printf '%serro:%s %s\n' "$RD" "$R" "$*" >&2; exit 1; }
+labs(){ find "$LABS_DIR" -mindepth 1 -maxdepth 1 -type d ! -name '_*' -printf '%f\n' | sort; }
+feito(){ grep -qx "$1" "$DONE"; }
+
+resolve(){
+  local q="${1:-}" l
+  if [ -z "$q" ]; then
+    [ -s "$CUR" ] || return 1
+    cat "$CUR"; return 0
+  fi
+  for l in $(labs); do [ "$l" = "$q" ] && { echo "$l"; return 0; }; done
+  local n; n=$(printf '%02d' "$((10#${q%%-*}))" 2>/dev/null) || return 1
+  for l in $(labs); do [[ "$l" == "$n"-* ]] && { echo "$l"; return 0; }; done
+  return 1
+}
+
+cmd_lista(){
+  printf '\n%s  Laboratórios%s\n\n' "$B" "$R"
+  local l t n
+  for l in $(labs); do
+    t=$( . "$LABS_DIR/$l/meta"; echo "$TITULO" )
+    n=$( . "$LABS_DIR/$l/meta"; echo "$NIVEL" )
+    if feito "$l"; then printf '  %s✔%s  ' "$G" "$R"; else printf '     '; fi
+    printf '%-18s %-34s %s%s%s\n' "$l" "$t" "$D" "$n" "$R"
+  done
+  printf '\n  %slabctl iniciar <n>%s  ·  %slabctl verificar%s  ·  %slabctl proximo%s\n\n' \
+    "$C" "$R" "$C" "$R" "$C" "$R"
+}
+
+cmd_iniciar(){
+  local id; id=$(resolve "${1:-}") || die "lab não encontrado (veja: labctl lista)"
+  echo "$id" > "$CUR"
+  printf '\n%s  preparando %s ...%s\n' "$D" "$id" "$R"
+  LAB_WORK="$WORK/$id" LAB_DIR="$LABS_DIR/$id" bash "$LABS_DIR/$id/setup.sh" \
+    || die "falha no setup do lab"
+  cmd_brief
+}
+
+cmd_brief(){
+  local id; id=$(resolve "${1:-}") || die "nenhum lab iniciado"
+  printf '\n'; cat "$LABS_DIR/$id/brief.md"
+  printf '\n  %sdiretório de trabalho:%s %s\n' "$D" "$R" "$WORK/$id"
+  printf '  %squando terminar:%s labctl verificar\n\n' "$D" "$R"
+}
+
+cmd_verificar(){
+  local id rc; id=$(resolve "${1:-}") || die "nenhum lab iniciado"
+  printf '\n%s  Verificando %s%s\n\n' "$B" "$id" "$R"
+  ( cd "$WORK" && LAB_WORK="$WORK/$id" LAB_DIR="$LABS_DIR/$id" bash "$LABS_DIR/$id/verify.sh" )
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    feito "$id" || echo "$id" >> "$DONE"
+    printf '  %spróximo:%s labctl proximo\n\n' "$D" "$R"
+  fi
+  return "$rc"
+}
+
+cmd_resetar(){
+  local id; id=$(resolve "${1:-}") || die "nenhum lab iniciado"
+  rm -rf "${WORK:?}/$id"
+  LAB_WORK="$WORK/$id" LAB_DIR="$LABS_DIR/$id" bash "$LABS_DIR/$id/setup.sh"
+  printf '  %s%s reiniciado do zero.%s\n' "$Y" "$id" "$R"
+}
+
+cmd_proximo(){
+  local l
+  for l in $(labs); do feito "$l" || { cmd_iniciar "$l"; return; }; done
+  printf '\n  %sTodos os labs concluídos. 🎉%s\n\n' "$G" "$R"
+}
+
+cmd_progresso(){
+  local t f=0; t=$(labs | wc -l)
+  f=$(grep -c . "$DONE" 2>/dev/null || echo 0)
+  printf '\n  progresso: %s%d/%d%s  ' "$B" "$f" "$t" "$R"
+  local i; for ((i=0;i<t;i++)); do [ "$i" -lt "$f" ] && printf '█' || printf '░'; done
+  printf '\n\n'
+}
+
+cmd_banner(){
+  printf '\n%s   ██ LinuxLab%s  — laboratório prático de Linux\n' "$B" "$R"
+  cmd_progresso
+  if [ -s "$CUR" ]; then
+    printf '  lab atual: %s%s%s   (labctl brief)\n\n' "$C" "$(cat "$CUR")" "$R"
+  else
+    printf '  comece com: %slabctl lista%s\n\n' "$C" "$R"
+  fi
+}
+
+cmd_ajuda(){ cat <<EOF
+
+  labctl lista              lista os laboratórios
+  labctl iniciar <n>        prepara e abre um lab (ex: labctl iniciar 3)
+  labctl brief              mostra as instruções do lab atual
+  labctl verificar          corrige automaticamente o lab atual
+  labctl proximo            vai para o próximo lab não concluído
+  labctl resetar            recria o lab atual do zero
+  labctl progresso          mostra o progresso
+
+EOF
+}
+
+case "${1:-ajuda}" in
+  lista|ls|list)            shift; cmd_lista "$@" ;;
+  iniciar|start)            shift; cmd_iniciar "$@" ;;
+  brief|instrucoes)         shift; cmd_brief "$@" ;;
+  verificar|check|v)        shift; cmd_verificar "$@" ;;
+  resetar|reset)            shift; cmd_resetar "$@" ;;
+  proximo|next|n)           shift; cmd_proximo "$@" ;;
+  progresso|progress)       shift; cmd_progresso "$@" ;;
+  banner)                   cmd_banner ;;
+  *)                        cmd_ajuda ;;
+esac

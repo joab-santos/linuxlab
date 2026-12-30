@@ -13,3 +13,6 @@
 
   Comandos úteis   ss -ltnp · curl -s · curl -sI · ip -4 addr show eth0 ·
                    hostname -I · diff · nohup ... &
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

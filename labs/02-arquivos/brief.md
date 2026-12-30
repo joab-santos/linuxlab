@@ -13,3 +13,6 @@
     5. Faça uma cópia recursiva de organizado/dados em  backup-dados
 
   Comandos úteis   mkdir -p · mv · cp -r · ln -s · rm · find -size 0 · ls -l
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

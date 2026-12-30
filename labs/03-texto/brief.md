@@ -16,3 +16,6 @@
 
   Comandos úteis   cut · awk '{print $1}' · sort · uniq -c · sort -rn ·
                    head · grep -c · awk soma: a[$1]+=$9
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

@@ -14,9 +14,10 @@ check    "seção '## Erros'"             grep -qx '## Erros' "$M"
 check_eq "top 3 IPs corretos" \
   "$(sed -n '/^## Top IPs/,/^## /p' "$M" 2>/dev/null | grep '^- ' | head -3)" "$e_top"
 hint     "formato: - <ip> <quantidade>"
-check    "contagem de 404 correta"      grep -qx "- 404: $e_404" "$M"
+check    "contagem de 404 correta"      grep -qxF -- "- 404: $e_404" "$M"
 check    ".gitignore ignora *.log"      git -C "$T" check-ignore -q teste.log
 check    ".gitignore ignora *.md"       git -C "$T" check-ignore -q relatorio.md
 check    "ao menos 1 commit"            bash -c "[ \"\$(git -C '$T' rev-list --count HEAD 2>/dev/null)\" -ge 1 ]"
 check    "relatorio.sh está versionado" bash -c "git -C '$T' ls-files | grep -q 'relatorio.sh'"
+check_desafio
 finish

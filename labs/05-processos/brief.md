@@ -15,3 +15,6 @@
 
   Comandos úteis   ps -ef · pgrep -f · pkill · kill -STOP · jobs ·
                    nohup cmd & · disown · ps -eo comm,rss --sort=-rss
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

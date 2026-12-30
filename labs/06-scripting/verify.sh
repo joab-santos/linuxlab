@@ -25,4 +25,5 @@ hint     "nome esperado: backups/dados-teste-$(date +%F).tar.gz"
 check    "caminho impresso no stdout" bash -c "printf '%s' \"\$0\" | grep -q 'dados-teste-'" "$ger"
 check    "tarball contém a.txt" bash -c "tar -tzf '$esperado' 2>/dev/null | grep -q 'a.txt'"
 check    "shellcheck sem erros" bash -c "shellcheck -S error '$S'"
+check_desafio
 finish

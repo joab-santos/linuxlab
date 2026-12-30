@@ -16,4 +16,5 @@ hint     "chmod 2770 compartilhado  (setgid)"
 check    "ACL de leitura para nobody em relatorio.txt" \
          bash -c "getfacl -c '$D/relatorio.txt' 2>/dev/null | grep -qE '^user:nobody:r'"
 hint     "setfacl -m u:nobody:r relatorio.txt"
+check_desafio
 finish

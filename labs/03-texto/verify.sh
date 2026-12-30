@@ -14,4 +14,5 @@ hint     "o status é o campo 8; use awk '\$8==404' | wc -l"
 check_eq "paths-unicos.txt"     "$(f paths-unicos.txt)"   "$e_pth"
 check_eq "maior-consumidor.txt" "$(f maior-consumidor.txt)" "$e_big"
 hint     "some o campo 9 por IP com awk e ordene"
+check_desafio
 finish

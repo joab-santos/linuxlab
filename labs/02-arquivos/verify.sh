@@ -18,4 +18,5 @@ check    "logs-atalho é link simbólico" test -L "$D/logs-atalho"
 check_eq "logs-atalho aponta para organizado/logs" \
          "$(readlink -f "$D/logs-atalho" 2>/dev/null)" "$(readlink -f "$D/organizado/logs")"
 check_eq "backup-dados com 3 csv"       "$(n "$D/backup-dados" '*.csv')" "3"
+check_desafio
 finish

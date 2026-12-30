@@ -27,6 +27,7 @@ RUN useradd -m -s /bin/bash learner \
  && chmod 440 /etc/sudoers.d/learner
 
 COPY labctl /usr/local/bin/labctl
+COPY completion.bash /etc/bash_completion.d/labctl
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
 COPY labs/ /opt/labs/
 COPY web/ /opt/web/

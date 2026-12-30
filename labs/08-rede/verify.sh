@@ -11,5 +11,6 @@ check "baixado.html idêntico ao original" cmp -s "$D/site/index.html" "$D/baixa
 hint  "curl -s http://localhost:8080/index.html -o baixado.html"
 check "cabecalhos.txt contém 200" bash -c "grep -qE '200( OK)?' '$D/cabecalhos.txt'"
 hint  "curl -sI http://localhost:8080/ > cabecalhos.txt"
-check_eq "meu-ip.txt com o IP do container" "$(tr -d '[:space:]' < "$D/meu-ip.txt" 2>/dev/null)" "$ip"
+check_eq "meu-ip.txt com o IP do container" "$(tr -d '[:space:]' 2>/dev/null < "$D/meu-ip.txt")" "$ip"
+check_desafio
 finish

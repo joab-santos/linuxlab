@@ -14,3 +14,6 @@
   Comandos úteis   sudo apt-get update · apt-get install -y ·
                    crontab -e / crontab -l · date -Is ·
                    cut -d' ' -f1 /proc/loadavg · service cron status · >>
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

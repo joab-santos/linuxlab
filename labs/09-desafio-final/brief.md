@@ -21,3 +21,6 @@
 
   Comandos úteis   git init/add/commit/log · git check-ignore -v ·
                    awk · sort · uniq -c · head · chmod
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

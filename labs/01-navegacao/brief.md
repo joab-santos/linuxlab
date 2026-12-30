@@ -16,3 +16,6 @@
     4. Copie o CONTEÚDO da chave.txt para  segredo.txt
 
   Comandos úteis   pwd · ls -la · cd · tree -a · find · wc -l · realpath
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

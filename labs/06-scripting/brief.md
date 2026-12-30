@@ -16,3 +16,6 @@
 
   Comandos úteis   basename · date +%F · tar -czf · mkdir -p ·
                    exit N · >&2 · shellcheck backup.sh
+
+  No fim do guia (labctl passo) tem um DESAFIO — ele também conta na
+  correção do labctl verificar.

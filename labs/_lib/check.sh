@@ -25,3 +25,21 @@ finish(){
   printf '  \e[1;31m%d de %d verificações falharam.\e[0m  (ajuste e rode labctl verificar)\n\n' \
     "$FAIL" "$((PASS+FAIL))"; exit 1
 }
+
+# check_desafio — roda o @check do bloco "### ⚑ Desafio" do passos.md
+# (o desafio é escrito uma vez só, no guia, e vale nota na prova)
+check_desafio(){
+  local f="$LAB_DIR/passos.md" t chk
+  [ -f "$f" ] || return 0
+  t=$(awk '/^### /{d=($0 ~ /Desafio/)} d && /^### /{sub(/^### [^·]*· */,"");print;exit}' "$f")
+  chk=$(awk '/^### /{d=($0 ~ /Desafio/)} d && /^@check:/{sub(/^@check:[[:space:]]*/,"");print;exit}' "$f")
+  local dica
+  dica=$(awk '/^### /{d=($0 ~ /Desafio/)} d && /^@dica:/{sub(/^@dica:[[:space:]]*/,"");print;exit}' "$f")
+  [ -n "$chk" ] || return 0
+  if ( cd "$LAB_WORK" && eval "$chk" ) >/dev/null 2>&1; then
+    _ok "desafio: $t"
+  else
+    _no "desafio: $t"
+    hint "${dica:+$(cd "$LAB_WORK" 2>/dev/null && eval "echo \"$dica\"") · }o enunciado está no último passo do guia: labctl passos"
+  fi
+}

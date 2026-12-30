@@ -3,12 +3,21 @@ services:
     build: .
     container_name: linuxlab
     hostname: linuxlab
+    # só loopback: o ttyd roda um shell com sudo sem senha e sem
+    # autenticação. Para expor na rede, troque por "7681:7681" e
+    # saiba o que está fazendo.
     ports:
-      - "7681:7681"   # terminal
-      - "8088:8088"   # painel lado a lado
-      - "8080:8080"   # usado pelo lab de rede
+      - "127.0.0.1:7681:7681"   # terminal
+      - "127.0.0.1:8088:8088"   # painel lado a lado
+      - "127.0.0.1:8080:8080"   # usado pelo lab de rede
     volumes:
       - lab-home:/home/learner
+      # Bind mount (só se quiser abrir os arquivos do lab no editor do host).
+      # Crie o workspace ANTES de subir, senão ele nasce dono do root do
+      # container e o learner não escreve nada:
+      #   mkdir -p home/workspace && sudo chown -R 1000:1000 home
+      # Podman rootless exige ainda  userns_mode: keep-id  neste serviço.
+      # - ./home:/home/learner
     cap_add: ["NET_ADMIN", "SYS_PTRACE"]
     security_opt: ["seccomp=unconfined"]
     tty: true

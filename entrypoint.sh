@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -e
+# Se o volume não tinha ~/workspace, o runtime cria o WORKDIR como root e o
+# learner fica sem poder escrever. Devolve o dono antes de qualquer coisa.
+[ -w "$HOME/workspace" ] || sudo chown "$(id -u):$(id -g)" "$HOME" "$HOME/workspace" 2>/dev/null || true
 mkdir -p "$HOME/workspace" "$HOME/.linuxlab"
 
 if ! grep -q '# linuxlab' "$HOME/.bashrc" 2>/dev/null; then
@@ -13,5 +16,6 @@ if [ -z "${LINUXLAB_WELCOME:-}" ]; then export LINUXLAB_WELCOME=1; labctl banner
 EOF
 fi
 
-python3 /opt/web/labweb.py >/dev/null 2>&1 &
+# painel: reergue se cair; erros vão para /tmp/labweb.log
+( while :; do python3 /opt/web/labweb.py >>/tmp/labweb.log 2>&1; sleep 2; done ) &
 exec ttyd -p 7681 -W -t fontSize=15 -t 'theme={"background":"#0b0e14"}' bash -l

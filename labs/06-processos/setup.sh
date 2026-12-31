@@ -6,6 +6,7 @@ pkill -f 'sleep 7777' 2>/dev/null || true
 pkill -f 'sleep 4242' 2>/dev/null || true
 cat > "$D/travado.sh" <<'EOF'
 #!/usr/bin/env bash
+echo $$ > "$(dirname "$0")/.pid-real"
 while :; do sleep 5; done
 EOF
 chmod +x "$D/travado.sh"

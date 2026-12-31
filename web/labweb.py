@@ -9,6 +9,7 @@ LABCTL = "/usr/local/bin/labctl"
 # só estes comandos podem ser disparados pela web, e o argumento só pode
 # ser um número — nada do navegador chega a um shell
 ACOES = {"passo", "verificar", "proximo", "resetar", "iniciar", "lista"}
+NIVEIS = {"Beginner": "iniciante", "Intermediate": "intermediário", "Advanced": "avançado"}
 ANSI = re.compile(r"\x1b\[([0-9;]*)m")
 CORES = {"1": "b", "2": "d", "31": "r", "32": "g", "33": "y", "36": "c"}
 
@@ -50,7 +51,7 @@ def fmt(txt):
 
     anterior_vazia = True
     for linha in txt.splitlines():
-        comando = len(linha) - len(linha.lstrip(" ")) >= 6 and linha.strip()
+        comando = len(linha) - len(linha.lstrip(" ")) >= 4 and linha.strip()
         if comando and (bloco or anterior_vazia):
             fecha_par()
             bloco.append(linha.strip())
@@ -75,15 +76,17 @@ def ler(p, padrao=""):
         return padrao
 
 
+def indice(lab):
+    try:
+        return json.loads(ler(LABS / lab / "index.json"))
+    except ValueError:
+        return {}
+
+
 def passos(lab):
-    """[(titulo, corpo)] do passos.md do lab."""
-    itens = []
-    for linha in ler(LABS / lab / "passos.md").splitlines():
-        if linha.startswith("### "):
-            itens.append([linha[4:], []])
-        elif itens and not linha.startswith("@"):
-            itens[-1][1].append(linha)
-    return itens
+    """[(titulo, texto)] dos passos do lab."""
+    return [(f"{n} · {p['title']}", ler(LABS / lab / p["text"]))
+            for n, p in enumerate(indice(lab).get("details", {}).get("steps", []), 1)]
 
 
 def estado():
@@ -91,10 +94,10 @@ def estado():
     feitos = set(ler(STATE / "concluidos").split())
     labs = []
     for d in sorted(p for p in LABS.iterdir() if p.is_dir() and p.name[0].isdigit()):
-        meta = dict(re.findall(r'(\w+)="([^"]*)"', ler(d / "meta")))
+        meta = indice(d.name)
         labs.append({"id": d.name, "n": d.name.split("-")[0],
-                     "titulo": meta.get("TITULO", d.name),
-                     "nivel": meta.get("NIVEL", ""),
+                     "titulo": meta.get("title", d.name),
+                     "nivel": NIVEIS.get(meta.get("difficulty"), ""),
                      "feito": d.name in feitos})
     ps = passos(cur) if cur else []
     try:
@@ -110,9 +113,9 @@ def estado():
         "total": len(labs),
         "passo": i,
         "passos": [t for t, _ in ps],
-        "corpo": fmt("\n".join(ps[i - 1][1]).strip()) if 1 <= i <= len(ps) else "",
+        "corpo": fmt(ps[i - 1][1]) if 1 <= i <= len(ps) else "",
         "titulo_passo": ps[i - 1][0] if 1 <= i <= len(ps) else "",
-        "brief": fmt(ler(LABS / cur / "brief.md")) if cur else
+        "brief": fmt(ler(LABS / cur / "intro.md")) if cur else
                  "<p>Escolha um laboratório acima para começar.</p>",
     }
 

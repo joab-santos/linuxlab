@@ -1,0 +1,67 @@
+{
+  "type": "lab",
+  "title": "Primeiros passos no terminal",
+  "description": "Para quem nunca usou um terminal: andar pelas pastas, ler, criar e apagar arquivos.",
+  "difficulty": "Beginner",
+  "time": 30,
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "O que é essa tela",
+        "text": "step1.md"
+      },
+      {
+        "title": "Onde eu estou e o que tem aqui",
+        "text": "step2.md"
+      },
+      {
+        "title": "Subir, descer, voltar",
+        "text": "step3.md"
+      },
+      {
+        "title": "Ler um arquivo",
+        "text": "step4.md"
+      },
+      {
+        "title": "Criar o seu primeiro arquivo",
+        "text": "step5.md",
+        "verify": "verify5.sh"
+      },
+      {
+        "title": "Tarefa 1 e 2 · uma pasta e um perfil",
+        "text": "step6.md",
+        "verify": "verify6.sh"
+      },
+      {
+        "title": "Tarefa 3 e 4 · apagar e criar vazio",
+        "text": "step7.md",
+        "verify": "verify7.sh"
+      },
+      {
+        "title": "Tarefa 5 · leia e responda",
+        "text": "step8.md",
+        "verify": "verify8.sh"
+      },
+      {
+        "title": "Escrever sem o echo, e pedir ajuda",
+        "text": "step9.md"
+      },
+      {
+        "title": "Desafio: o > serve para qualquer comando",
+        "text": "step10.md",
+        "verify": "verify10.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  },
+  "backend": {
+    "imageid": "linuxlab",
+    "open_network": false
+  }
+}

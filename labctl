@@ -28,37 +28,44 @@ resolve(){
   return 1
 }
 
-# ---- passo a passo (passos.md: blocos "### n · titulo", @check: opcional)
-passo_arq(){ printf '%s/%s/passos.md' "$LABS_DIR" "$1"; }
+# ---- lab = index.json + intro.md + stepN.md + verifyN.sh + finish.md
 passo_est(){ printf '%s/passo-%s' "$STATE_DIR" "$1"; }
-_corpo(){ awk -v n="$2" '/^### /{c++} c==n && !/^@/{ if (/^### /) { sub(/^### /,""); printf "\n  \033[1m%s\033[0m\n", $0 } else print }' "$1"; }
-_dica(){ awk -v n="$2" '/^### /{c++} c==n && /^@dica:/{sub(/^@dica:[[:space:]]*/,"");print;exit}' "$1"; }
-_check(){ awk -v n="$2" '/^### /{c++} c==n && /^@check:/{sub(/^@check:[[:space:]]*/,"");print}' "$1"; }
+campo(){ jq -r "$2 // empty" "$LABS_DIR/$1/index.json"; }
+recua(){ sed 's/^\(.\)/  \1/' "$1"; }
+total(){ campo "$1" '.details.steps|length'; }
+titulos(){ campo "$1" '.details.steps|to_entries[]|"\(.key+1) · \(.value.title)"'; }
+corpo(){
+  printf '\n  %s%s%s\n\n' "$B" "$(titulos "$1" | sed -n "$2p")" "$R"
+  recua "$LABS_DIR/$1/$(campo "$1" ".details.steps[$2-1].text")"; printf '\n'
+}
+# roda o verify do passo n (sem verify = passo só de leitura, sempre passa)
+confere(){
+  local v; v=$(campo "$1" ".details.steps[$2-1].verify")
+  [ -n "$v" ] || return 0
+  LAB_WORK="$(wdir "$1")" bash "$LABS_DIR/$1/$v" </dev/null
+}
+nivel(){
+  case "$(campo "$1" .difficulty)" in
+    Beginner) echo iniciante ;; Intermediate) echo intermediário ;; Advanced) echo avançado ;;
+  esac
+}
 
 cmd_passo(){
-  local id f tot i chk dica
+  local id tot i saida
   id=$(resolve "") || die "nenhum lab iniciado — rode: labctl iniciar 1"
-  f=$(passo_arq "$id")
-  [ -f "$f" ] || die "o lab $id não tem passo a passo; veja: labctl brief"
   [ -d "$(wdir "$id")" ] || die "a pasta $(wdir "$id") não existe — rode: labctl iniciar ${id%%-*}"
-  tot=$(grep -c '^### ' "$f")
+  tot=$(total "$id")
   if [ -n "${1:-}" ]; then
     case "$1" in ''|*[!0-9]*) die "uso: labctl passo [numero]" ;; esac
     i="$1"
     { [ "$i" -ge 1 ] && [ "$i" -le "$tot" ]; } || die "este lab tem $tot passos"
   elif [ -f "$(passo_est "$id")" ]; then
     i=$(cat "$(passo_est "$id")")
-    chk=$(_check "$f" "$i")
-    if [ -z "$chk" ]; then
-      i=$((i+1))
-    elif ( cd "$(wdir "$id")" 2>/dev/null && eval "$chk" ) >/dev/null 2>&1; then
+    if saida=$(confere "$id" "$i"); then
       printf '\n  %s✔ passo %d/%d concluído%s\n' "$G" "$i" "$tot" "$R"; i=$((i+1))
     else
-      printf '\n  %s✘ o passo %d ainda não está feito.%s releia e tente de novo:\n' \
-        "$RD" "$i" "$R"
-      dica=$(_dica "$f" "$i")
-      [ -n "$dica" ] && printf '  %s↳%s %s\n' "$Y" "$R" \
-        "$(cd "$(wdir "$id")" 2>/dev/null && eval "echo \"$dica\"" 2>/dev/null)"
+      printf '\n  %s✘ o passo %d ainda não está feito.%s\n\n%s\n\n  releia e tente de novo:\n' \
+        "$RD" "$i" "$R" "$saida"
     fi
   else
     i=1
@@ -71,15 +78,14 @@ cmd_passo(){
   fi
   echo "$i" > "$(passo_est "$id")"
   printf '\n  %spasso %d/%d · %s%s\n' "$D" "$i" "$tot" "$id" "$R"
-  _corpo "$f" "$i"
+  corpo "$id" "$i"
   printf '  %sfez? rode%s labctl passo  %s(confere e abre o próximo)%s\n\n' \
     "$D" "$R" "$D" "$R"
 }
 
 cmd_passos(){
-  local id f i=0 t
+  local id i=0 t
   id=$(resolve "") || die "nenhum lab iniciado — comece com: labctl iniciar 0"
-  f=$(passo_arq "$id"); [ -f "$f" ] || die "o lab $id não tem passo a passo"
   t=$(cat "$(passo_est "$id")" 2>/dev/null || echo 0)
   printf '\n'
   while IFS= read -r l; do
@@ -87,8 +93,8 @@ cmd_passos(){
     if [ "$i" -lt "$t" ]; then printf '  %s✔%s ' "$G" "$R"
     elif [ "$i" -eq "$t" ]; then printf '  %s▸%s ' "$C" "$R"
     else printf '    '; fi
-    printf '%s\n' "${l#\#\#\# }"
-  done < <(grep '^### ' "$f")
+    printf '%s\n' "$l"
+  done < <(titulos "$id")
   printf '\n  %slabctl passo <n>%s para pular para um passo\n\n' "$C" "$R"
 }
 
@@ -96,8 +102,8 @@ cmd_lista(){
   printf '\n%s  Laboratórios%s\n\n' "$B" "$R"
   local l t n atual; atual=$(cat "$CUR" 2>/dev/null)
   for l in $(labs); do
-    t=$( . "$LABS_DIR/$l/meta"; echo "$TITULO" )
-    n=$( . "$LABS_DIR/$l/meta"; echo "$NIVEL" )
+    t=$(campo "$l" .title)
+    n=$(nivel "$l")
     if feito "$l"; then printf '  %s✔%s  ' "$G" "$R"
     elif [ "$l" = "$atual" ]; then printf '  %s▸%s  ' "$C" "$R"
     else printf '     '; fi
@@ -114,36 +120,52 @@ cmd_iniciar(){
       "$D" "$id" "$R"
   else
     printf '\n%s  preparando %s ...%s\n' "$D" "$id" "$R"
-    LAB_WORK="$(wdir "$id")" LAB_DIR="$LABS_DIR/$id" bash "$LABS_DIR/$id/setup.sh" \
+    LAB_WORK="$(wdir "$id")" bash "$LABS_DIR/$id/setup.sh" \
       || die "falha no setup do lab (a pasta $WORK é gravável?)"
   fi
   echo "$id" > "$CUR"   # só vira o lab atual se o setup foi até o fim
   cmd_brief
   # mostra o passo atual sem avançar (reabrir um lab não pode pular passo)
-  [ -f "$(passo_arq "$id")" ] &&
-    cmd_passo "$(cat "$(passo_est "$id")" 2>/dev/null || echo 1)"
-  return 0
+  cmd_passo "$(cat "$(passo_est "$id")" 2>/dev/null || echo 1)"
 }
 
 cmd_brief(){
   local id; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 0"
-  printf '\n'; cat "$LABS_DIR/$id/brief.md"
+  printf '\n'
+  printf '  %sLAB %s · %s%s\n\n' "$B" "${id%%-*}" "$(campo "$id" .title)" "$R"
+  recua "$LABS_DIR/$id/$(campo "$id" .details.intro.text)"
   printf '\n  %sentre na pasta do lab:%s  cd %s\n' "$D" "$R" "$(wdir "$id")"
-  if [ -f "$(passo_arq "$id")" ]; then
-    printf '  %sguia passo a passo:%s labctl passo   ·  %sprova:%s labctl verificar\n\n' \
-      "$D" "$R" "$D" "$R"
-  else
-    printf '  %squando terminar:%s labctl verificar\n\n' "$D" "$R"
+  printf '  %sguia passo a passo:%s labctl passo   ·  %sprova:%s labctl verificar\n\n' \
+    "$D" "$R" "$D" "$R"
+}
+
+# a prova: os verifys de todos os passos
+prova(){
+  local id="$1" i=0 falhas=0 l
+  [ -d "$(wdir "$id")" ] || die "a pasta $(wdir "$id") não existe — rode: labctl iniciar ${id%%-*}"
+  while IFS= read -r l; do
+    i=$((i+1))
+    [ -n "$(campo "$id" ".details.steps[$i-1].verify")" ] || continue
+    printf '  %s%s%s\n' "$D" "$l" "$R"
+    confere "$id" "$i" || falhas=$((falhas+1))
+    printf '\n'
+  done < <(titulos "$id")
+  if [ "$falhas" -gt 0 ]; then
+    printf '  %s%d passo(s) por fazer.%s  (ajuste e rode labctl verificar)\n\n' "$RD" "$falhas" "$R"
+    return 1
   fi
+  printf '  %slab concluído!%s\n\n' "$G" "$R"
 }
 
 cmd_verificar(){
   local id rc; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 0"
   printf '\n%s  Verificando %s%s\n\n' "$B" "$id" "$R"
-  ( cd "$WORK" && LAB_WORK="$(wdir "$id")" LAB_DIR="$LABS_DIR/$id" bash "$LABS_DIR/$id/verify.sh" )
+  prova "$id"
   rc=$?
   if [ "$rc" -eq 0 ]; then
     feito "$id" || echo "$id" >> "$DONE"
+    # só depois de gravar: `labctl verificar | head` não pode perder a conclusão
+    recua "$LABS_DIR/$id/$(campo "$id" .details.finish.text)"; printf '\n'
     printf '  %spróximo:%s labctl proximo\n\n' "$D" "$R"
   fi
   return "$rc"
@@ -158,7 +180,7 @@ cmd_resetar(){
     case "$r" in [sSyY]*) ;; *) printf '\n  cancelado.\n'; return 1 ;; esac
   fi
   rm -rf "$(wdir "$id")"; rm -f "$(passo_est "$id")"
-  LAB_WORK="$(wdir "$id")" LAB_DIR="$LABS_DIR/$id" bash "$LABS_DIR/$id/setup.sh"
+  LAB_WORK="$(wdir "$id")" bash "$LABS_DIR/$id/setup.sh"
   printf '  %s%s reiniciado do zero.%s  (se estava dentro dele: cd %s)\n' \
     "$Y" "$id" "$R" "$(wdir "$id")"
 }

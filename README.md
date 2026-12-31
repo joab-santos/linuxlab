@@ -54,7 +54,7 @@ por comando e só avança quando a etapa está feita de verdade; o **desafio**,
 incluído.
 
 Dá para fazer tudo pelo terminal ou pelo painel (porta 8088), que tem o
-terminal embutido mais: barra de progresso, os 9 labs clicáveis, a lista de
+terminal embutido mais: barra de progresso, os labs clicáveis, a lista de
 passos clicável, botões `conferir passo` / `verificar lab` / `próximo lab` /
 `resetar`, os comandos de cada passo com botão de copiar, e a saída do
 labctl colorida ali mesmo. O painel só dispara esses comandos do `labctl`,
@@ -82,49 +82,64 @@ com argumento numérico — nada digitado no navegador chega a um shell.
 
 ## Criar seus próprios labs
 
-Crie `labs/NN-nome/` — o `labctl` descobre sozinho pela ordem numérica:
+A estrutura segue a ideia do LabEx (não é compatível com o validador
+deles). Copie a pasta de um lab parecido para `labs/NN-nome/` — o `labctl`
+descobre sozinho pela ordem numérica:
 
-- `meta`      — `TITULO=` e `NIVEL=`
-- `brief.md`  — o enunciado
-- `setup.sh`  — prepara os arquivos em `$LAB_WORK` (= `~/workspace/labNN`)
-- `verify.sh` — corrige; usa a lib `/opt/labs/_lib/check.sh`
-- `passos.md` — o guia (opcional); sem ele o lab só tem a prova
-- `solve.sh`  — gabarito: resolve o lab inteiro, usado pelo selftest
+- `index.json` — título, descrição, tipo, dificuldade, tempo e a lista de passos
+- `intro.md`   — o enunciado
+- `stepN.md`   — as instruções do passo N; o último é o desafio
+- `verifyN.sh` — corrige o passo N; sem ele o passo é só leitura
+- `finish.md`  — o resumo, mostrado quando o lab é concluído
+- `setup.sh`   — prepara os arquivos em `$LAB_WORK` (= `~/workspace/labNN`)
+- `solve.sh`   — gabarito: resolve o lab inteiro, usado pelo selftest
 
-Formato do `passos.md` — um bloco por passo, e uma linha `@check:`
-opcional com o comando que prova que o passo foi feito (roda dentro de
-`~/workspace/labNN`; sem `@check:` o passo só avança):
+Não renomeie a pasta de um lab já usado: o progresso fica ligado ao nome.
 
-```bash
-### 1 · Título do passo
+No `index.json`, `type` é `lab` ou `challenge`, `difficulty` é `Beginner`,
+`Intermediate` ou `Advanced`, e `time` é em minutos. Cada passo é assim:
 
-  Explicação e os comandos para experimentar.
-
-@check: test -d organizado/logs
-@dica: a pasta logs existe? [$(test -d organizado/logs && echo sim || echo nao)]
+```json
+{ "title": "Troque o dono", "text": "step1.md", "verify": "verify1.sh" }
 ```
 
-O `@dica:` é opcional e só aparece quando o `@check:` reprova. Ele roda na
-pasta do lab, então pode usar `$(comandos)` para dizer o que está errado de
-verdade ("seu arquivo tem 2 linhas, precisa de 3") em vez de repetir o
-enunciado. Vale também no bloco do Desafio, e aí vira a dica da prova.
+`type`, `description`, `time` e `backend` ainda não têm efeito: ficam
+registrados para a interface nova.
 
-O último bloco, se o título contiver "Desafio", é o desafio do lab: o
-`verify.sh` o inclui na nota chamando `check_desafio` (ele reaproveita o
-mesmo `@check:`, então o desafio é escrito uma vez só).
+Um `verifyN.sh`:
 
-A lib oferece: `check "desc" comando...`, `check_eq "desc" "$obtido" "$esperado"`,
-`hint "texto"` (só aparece se a checagem anterior falhou), `check_desafio`
-e `finish`.
+```bash
+#!/usr/bin/env bash
+. /opt/labs/_lib/check.sh
+cd "$LAB_WORK" || exit 1
+
+check_eq "relatorio.txt em 640" "$(stat -c '%a' relatorio.txt 2>/dev/null)" "640"
+hint     "chmod 640 relatorio.txt"
+check    "erros.txt com o total" test "$(resposta erros.txt)" = 42
+hint     "erros.txt está com [$(resposta erros.txt)]"
+finish
+```
+
+- `check "desc" comando...` — passa se o comando sair 0
+- `check_eq "desc" "$obtido" "$esperado"` — igual, mas MOSTRA o valor
+  esperado; quando ele é a resposta do exercício, use `check`
+- `hint "texto"` — só aparece se a checagem anterior falhou
+- `resposta`, `limpo` e `linhas` — leem um arquivo do aluno sem dar erro
+  se ele não existir
+- `finish` — obrigatório no fim
+
+`labctl verificar` roda os verifys de todos os passos, então o passo 2 tem
+que continuar aprovado depois que o aluno fizer o passo 5. Com
+`CHECK_JSON=1` um verify devolve o resultado em JSON.
 
 ## Testando os labs
 
-`selftest.sh` prova que cada lab é resolvível: roda `setup` → `verify`
-(tem que falhar) → `solve.sh` → todos os `@check:` dos passos → `verify`
-(tem que passar).
+`selftest.sh` prova que cada lab é resolvível: roda o `setup`, confere que
+todo verify reprova, roda o `solve.sh` e confere que todo verify aprova.
 
 ```bash
 docker compose exec -u learner linuxlab bash /opt/labs/selftest.sh
+docker compose exec -u learner linuxlab bash /opt/labs/selftest.sh 03 07   # só estes
 ```
 
 Ele resolve todos os labs numa pasta temporária (`/tmp`), então não
@@ -137,7 +152,7 @@ retomar × resetar, e as regressões já corrigidas):
 docker compose exec -u learner linuxlab bash /opt/labs/test-labctl.sh
 ```
 
-Rode isso depois de mexer em qualquer `verify.sh` — foi ele que achou o
+Rode o `selftest.sh` depois de mexer em qualquer `verifyN.sh` — foi ele que achou o
 `pgrep` casando com o próprio `bash -c` no lab 05 e o `grep -qx "- 404: N"`
 sendo lido como opção no lab 09.
 

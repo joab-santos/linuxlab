@@ -1,0 +1,56 @@
+{
+  "type": "lab",
+  "title": "Copiar, mover, links",
+  "description": "Organize uma pasta bagunçada: mova por extensão, copie e crie links.",
+  "difficulty": "Beginner",
+  "time": 25,
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Veja a bagunça",
+        "text": "step1.md"
+      },
+      {
+        "title": "Crie a estrutura",
+        "text": "step2.md",
+        "verify": "verify2.sh"
+      },
+      {
+        "title": "Mova pela extensão",
+        "text": "step3.md",
+        "verify": "verify3.sh"
+      },
+      {
+        "title": "Apague os arquivos vazios",
+        "text": "step4.md",
+        "verify": "verify4.sh"
+      },
+      {
+        "title": "Link simbólico",
+        "text": "step5.md",
+        "verify": "verify5.sh"
+      },
+      {
+        "title": "Cópia recursiva",
+        "text": "step6.md",
+        "verify": "verify6.sh"
+      },
+      {
+        "title": "Desafio: link simbólico não é a única opção",
+        "text": "step7.md",
+        "verify": "verify7.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  },
+  "backend": {
+    "imageid": "linuxlab",
+    "open_network": false
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "type": "lab",
+  "title": "Permissões, grupos, ACL",
+  "description": "Ajuste modos, grupos, setgid e ACLs para controlar quem acessa cada arquivo.",
+  "difficulty": "Intermediate",
+  "time": 20,
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Leia as permissões atuais",
+        "text": "step1.md"
+      },
+      {
+        "title": "Arrume os três modos",
+        "text": "step2.md",
+        "verify": "verify2.sh"
+      },
+      {
+        "title": "Crie o grupo e dê a pasta a ele",
+        "text": "step3.md",
+        "verify": "verify3.sh"
+      },
+      {
+        "title": "setgid: o 4º dígito",
+        "text": "step4.md",
+        "verify": "verify4.sh"
+      },
+      {
+        "title": "ACL: exceção sem mudar o modo",
+        "text": "step5.md",
+        "verify": "verify5.sh"
+      },
+      {
+        "title": "Desafio: prove que o setgid funciona",
+        "text": "step6.md",
+        "verify": "verify6.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  },
+  "backend": {
+    "imageid": "linuxlab",
+    "open_network": false
+  }
+}

@@ -54,17 +54,17 @@ eq "iniciar abre o guia no passo 1"                  "$(cat "$HOME/.linuxlab/pas
 labctl iniciar 3 >/dev/null 2>&1
 eq "reabrir o lab não pula passo"                    "$(cat "$HOME/.linuxlab/passo-03-texto")" "1"
 labctl passo >/dev/null 2>&1
-eq "passo avança quando não há @check"               "$(cat "$HOME/.linuxlab/passo-03-texto")" "2"
-t  "passo não avança com o @check reprovando"        bash -c "labctl passo 2>&1 | grep -q 'ainda não está feito'"
-t  "e mostra a @dica do passo"                       bash -c "labctl passo 2>&1 | grep -q 'top-ips.txt tem 0 linha'"
-eq "a @dica não vaza erro no stderr"                 "$(labctl passo 2>&1 >/dev/null)" ""
+eq "passo avança quando não há verify"               "$(cat "$HOME/.linuxlab/passo-03-texto")" "2"
+t  "passo não avança com o verify reprovando"        bash -c "labctl passo 2>&1 | grep -q 'ainda não está feito'"
+t  "e mostra a dica do passo"                       bash -c "labctl passo 2>&1 | grep -q 'top-ips.txt tem 0 linha'"
+eq "a dica não vaza erro no stderr"                 "$(labctl passo 2>&1 >/dev/null)" ""
 rm -rf "$HOME/workspace/lab03"
 t  "passo avisa quando a pasta do lab sumiu"         bash -c "labctl passo 2>&1 | grep -q 'não existe'"
 
 # prova
 labctl iniciar 3 >/dev/null 2>&1
 nt "verificar reprova o lab por fazer"               labctl verificar
-LAB_WORK="$HOME/workspace/lab03" LAB_DIR=/opt/labs/03-texto bash /opt/labs/03-texto/solve.sh
+LAB_WORK="$HOME/workspace/lab03" bash /opt/labs/03-texto/solve.sh
 t  "verificar aprova o lab resolvido"                labctl verificar
 t  "o lab entrou na lista de concluídos"             grep -qx 03-texto "$HOME/.linuxlab/concluidos"
 eq "progresso contou 1"                              "$(labctl progresso | grep -o '1/[0-9]*' | head -1)" "1/$(ls -d /opt/labs/[0-9]* | wc -l)"
@@ -78,6 +78,23 @@ nt "resetar zera o guia"                             test -f "$HOME/.linuxlab/pa
 echo guardar > "$HOME/workspace/lab03/guardar.txt"
 printf 'n\n' | script -qec "labctl resetar" /dev/null >/dev/null 2>&1
 t  "resetar cancelado com 'n' não apaga nada"        test -f "$HOME/workspace/lab03/guardar.txt"
+
+# conteúdo vindo do index.json
+labctl iniciar 4 >/dev/null 2>&1
+t  "lab 04: lista mostra título e nível"       bash -c "labctl lista | grep -q '04-permissoes.*Permissões.*intermediário'"
+t  "lab 04: brief mostra o intro.md"           bash -c "labctl brief | grep -q 'permissões erradas'"
+eq "lab 04: passos lista os 6"                 "$(labctl passos | grep -c ' · ')" "6"
+labctl passo >/dev/null 2>&1
+eq "lab 04: passo sem verify avança"           "$(cat "$HOME/.linuxlab/passo-04-permissoes")" "2"
+t  "lab 04: passo por fazer mostra a dica"     bash -c "labctl passo | grep -q 'chmod 640 relatorio.txt'"
+eq "lab 04: e não avança"                      "$(cat "$HOME/.linuxlab/passo-04-permissoes")" "2"
+nt "lab 04: verificar reprova por fazer"       labctl verificar
+nt "lab 04: e não marca como concluído"        grep -qx 04-permissoes "$HOME/.linuxlab/concluidos"
+LAB_WORK="$HOME/workspace/lab04" bash /opt/labs/04-permissoes/solve.sh
+labctl passo >/dev/null 2>&1
+eq "lab 04: passo feito avança"                "$(cat "$HOME/.linuxlab/passo-04-permissoes")" "3"
+t  "lab 04: verificar aprova e mostra o resumo" bash -c "labctl verificar | grep -q 'Você aprendeu'"
+t  "lab 04: o lab entrou nos concluídos"       grep -qx 04-permissoes "$HOME/.linuxlab/concluidos"
 
 printf '\n  %d ok, %d falha(s)\n\n' "$ok" "$bad"
 [ "$bad" -eq 0 ]

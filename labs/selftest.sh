@@ -1,40 +1,56 @@
 #!/usr/bin/env bash
-# Prova que cada lab é resolvível: setup -> verify (tem que falhar)
-#   -> solve.sh -> verify (tem que passar). Rode DENTRO do container:
-#   docker compose exec -u learner linuxlab bash /opt/labs/selftest.sh
+# Prova que cada lab é resolvível: setup -> todo verify reprova
+#   -> solve.sh -> todo verify aprova. Rode DENTRO do container:
+#   docker compose exec -u learner linuxlab bash /opt/labs/selftest.sh [NN ...]
+# Sem argumentos testa todos; com números, só esses labs.
 # Roda numa pasta temporária: não toca no ~/workspace nem no seu progresso.
 LABS_DIR=${LABS_DIR:-/opt/labs}
-# área descartável: o selftest resolve tudo, não pode sujar o ~/workspace
-# de quem está estudando
 WORK=$(mktemp -d /tmp/linuxlab-selftest.XXXXXX)
 trap 'rm -rf "$WORK"' EXIT
 rc=0
-for d in "$LABS_DIR"/[0-9]*/; do
-  id=$(basename "$d")
-  [ -f "$d/solve.sh" ] || { printf 'SKIP  %s (sem gabarito)\n' "$id"; continue; }
-  export LAB_DIR="$d" LAB_WORK="$WORK/lab${id%%-*}"
-  if ! bash "$d/setup.sh" >"/tmp/setup-$id.log" 2>&1; then
-    printf 'FALHA %s: setup (veja /tmp/setup-%s.log)\n' "$id" "$id"; rc=1; continue
-  fi
-  if bash "$d/verify.sh" >/dev/null 2>&1; then
-    printf 'FALHA %s: verify passou ANTES de resolver\n' "$id"; rc=1
-  fi
-  if ! bash "$d/solve.sh" >"/tmp/solve-$id.log" 2>&1; then
-    printf 'FALHA %s: gabarito quebrou (veja /tmp/solve-%s.log)\n' "$id" "$id"; rc=1; continue
-  fi
-  n=0
-  while [ "$n" -lt "$(grep -c '^### ' "$d/passos.md" 2>/dev/null || echo 0)" ]; do
-    n=$((n+1))
-    chk=$(awk -v n="$n" '/^### /{c++} c==n && /^@check:/{sub(/^@check:[[:space:]]*/,"");print}' "$d/passos.md")
-    [ -n "$chk" ] || continue
-    ( cd "$LAB_WORK" && eval "$chk" ) >/dev/null 2>&1 ||
-      { printf 'FALHA %s: @check do passo %d reprova o gabarito\n' "$id" "$n"; rc=1; }
+falha(){ printf 'FALHA %s: %s\n' "$id" "$1"; lab_ok=0; rc=1; }
+
+# campos obrigatórios, e os arquivos citados são exatamente os que existem
+confere_index(){
+  local dif
+  jq -e '(.type|IN("lab","challenge")) and (.title|length>0) and (.description|length>0)
+    and (.difficulty|IN("Beginner","Intermediate","Advanced")) and (.time|type=="number")
+    and (.details.steps|length>0) and all(.details.steps[]; .title and .text)
+    and any(.details.steps[]; .verify) and .details.intro.text and .details.finish.text' \
+    "$d/index.json" >/dev/null 2>&1 || { falha "index.json inválido ou incompleto"; return 1; }
+  dif=$(diff <(jq -r '.details | .intro.text, .finish.text, (.steps[] | .text, .verify // empty)' "$d/index.json" | sort) \
+             <(cd "$d" && ls -- *.md verify*.sh | sort) | grep '^[<>]')
+  [ -z "$dif" ] || { falha "index.json (<) e arquivos da pasta (>) não batem: $(tr '\n' ' ' <<<"$dif")"; return 1; }
+}
+
+confere_passos(){ # antes|depois
+  local v out ok
+  while IFS= read -r v; do
+    out=$(CHECK_JSON=1 bash "$d/$v" 2>"$WORK/stderr" </dev/null) && ok=true || ok=false
+    [ "$(jq -r .ok <<<"$out" 2>/dev/null)" = "$ok" ] || falha "$v: JSON não bate com o código de saída"
+    [ ! -s "$WORK/stderr" ] || falha "$v vazou erro ($1): $(head -1 "$WORK/stderr")"
+    case "$1:$ok" in
+      antes:true)   falha "$v passou ANTES de resolver" ;;
+      depois:false) falha "$v reprovou o gabarito: $(jq -c '.checks[]|select(.ok|not)' <<<"$out")" ;;
+    esac
+  done < <(jq -r '.details.steps[].verify // empty' "$d/index.json")
+}
+
+[ "$#" -gt 0 ] || set -- '[0-9][0-9]'
+for n in "$@"; do
+  for d in "$LABS_DIR"/$n-*/; do
+    id=$(basename "$d"); lab_ok=1
+    [ -d "$d" ] || { falha "lab não encontrado"; continue; }
+    [ -f "$d/solve.sh" ] || { falha "sem gabarito (solve.sh)"; continue; }
+    confere_index || continue
+    export LAB_WORK="$WORK/lab${id%%-*}"
+    bash "$d/setup.sh" >"/tmp/setup-$id.log" 2>&1 ||
+      { falha "setup (veja /tmp/setup-$id.log)"; continue; }
+    confere_passos antes
+    bash "$d/solve.sh" >"/tmp/solve-$id.log" 2>&1 ||
+      { falha "gabarito quebrou (veja /tmp/solve-$id.log)"; continue; }
+    confere_passos depois
+    [ "$lab_ok" = 0 ] || printf 'OK    %s\n' "$id"
   done
-  if out=$(cd "$WORK" && bash "$d/verify.sh" 2>&1); then
-    printf 'OK    %s\n' "$id"
-  else
-    printf 'FALHA %s: verify reprovou o gabarito\n' "$id"
-    printf '%s\n' "$out" | sed 's/^/      /'; rc=1
-  fi
 done
 exit "$rc"

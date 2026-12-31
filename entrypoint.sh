@@ -5,6 +5,8 @@ set -e
 [ -w "$HOME/workspace" ] || sudo chown "$(id -u):$(id -g)" "$HOME" "$HOME/workspace" 2>/dev/null || true
 mkdir -p "$HOME/workspace" "$HOME/.linuxlab"
 
+labctl migrar || true
+
 if ! grep -q '# linuxlab' "$HOME/.bashrc" 2>/dev/null; then
 cat >> "$HOME/.bashrc" <<'EOF'
 # linuxlab
@@ -18,4 +20,4 @@ fi
 
 # painel: reergue se cair; erros vão para /tmp/labweb.log
 ( while :; do python3 /opt/web/labweb.py >>/tmp/labweb.log 2>&1; sleep 2; done ) &
-exec ttyd -p 7681 -W -t fontSize=15 -t 'theme={"background":"#0b0e14"}' bash -l
+exec ttyd -p 7681 -W -t fontSize=15 -t 'theme={"background":"#15212c"}' bash -l

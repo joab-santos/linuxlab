@@ -32,7 +32,7 @@ progresso fica no volume e sobrevive a isso.
 
 ```bash
 labctl lista          # lista os 10 laboratórios
-labctl iniciar 0      # começa o lab 00 e abre o 1º passo do guia
+labctl iniciar 1      # começa o lab 01 e abre o 1º passo do guia
 labctl passo          # guia: confere o passo atual e abre o próximo
 labctl passos         # lista os passos do lab, com o seu lugar neles
 labctl verificar      # a prova: ✔/✘ por tarefa, com dicas
@@ -54,26 +54,32 @@ por comando e só avança quando a etapa está feita de verdade; o **desafio**,
 incluído.
 
 Dá para fazer tudo pelo terminal ou pelo painel (porta 8088), que tem o
-terminal embutido mais: barra de progresso, os labs clicáveis, a lista de
-passos clicável, botões `conferir passo` / `verificar lab` / `próximo lab` /
-`resetar`, os comandos de cada passo com botão de copiar, e a saída do
-labctl colorida ali mesmo. O painel só dispara esses comandos do `labctl`,
-com argumento numérico — nada digitado no navegador chega a um shell.
+terminal embutido e duas telas:
+
+- **Trilha**: os labs em ordem, com o que já foi feito e onde você parou.
+- **Lab**: o passo atual ao lado do terminal, com os botões "Conferir passo",
+  "Corrigir lab inteiro" e "Recomeçar lab", e o resultado de cada checagem.
+
+O painel acompanha o tema claro ou escuro do sistema. Ele só dispara quatro
+comandos do `labctl` (`iniciar`, `passo`, `verificar` e `resetar`), com
+argumento numérico: nada digitado no painel chega a um shell. O código fica
+em `web/`: `index.html` é a página, `labweb.py` é o servidor, e
+`python3 web/test_labweb.py` testa o servidor.
 
 ## Laboratórios
 
 | # | Tema | Nível |
 |---|------|-------|
-| 00 | Primeiros passos no terminal            | nunca usei terminal |
-| 01 | Navegação e busca (ls, cd, find)        | iniciante |
-| 02 | Arquivos, cópia, links simbólicos      | iniciante |
-| 03 | Texto: grep, awk, sort, pipes          | intermediário |
-| 04 | Permissões, grupos, setgid, ACL        | intermediário |
-| 05 | Processos, jobs e sinais               | intermediário |
-| 06 | Shell scripting (códigos de saída)     | intermediário |
-| 07 | apt, cron e logs                       | intermediário |
-| 08 | Rede: portas, sockets, HTTP            | intermediário |
-| 09 | Desafio final: git + script + relatório| avançado |
+| 01 | Primeiros passos no terminal            | nunca usei terminal |
+| 02 | Navegação e busca (ls, cd, find)        | iniciante |
+| 03 | Arquivos, cópia, links simbólicos      | iniciante |
+| 04 | Texto: grep, awk, sort, pipes          | intermediário |
+| 05 | Permissões, grupos, setgid, ACL        | intermediário |
+| 06 | Processos, jobs e sinais               | intermediário |
+| 07 | Shell scripting (códigos de saída)     | intermediário |
+| 08 | apt, cron e logs                       | intermediário |
+| 09 | Rede: portas, sockets, HTTP            | intermediário |
+| 10 | Desafio final: git + script + relatório| avançado |
 
 ## Persistência
 
@@ -95,6 +101,8 @@ descobre sozinho pela ordem numérica:
 - `solve.sh`   — gabarito: resolve o lab inteiro, usado pelo selftest
 
 Não renomeie a pasta de um lab já usado: o progresso fica ligado ao nome.
+(Quem usou a numeração antiga, de 00 a 09, tem o progresso convertido
+sozinho quando o container sobe: `labctl migrar`.)
 
 No `index.json`, `type` é `lab` ou `challenge`, `difficulty` é `Beginner`,
 `Intermediate` ou `Advanced`, e `time` é em minutos. Cada passo é assim:
@@ -103,8 +111,8 @@ No `index.json`, `type` é `lab` ou `challenge`, `difficulty` é `Beginner`,
 { "title": "Troque o dono", "text": "step1.md", "verify": "verify1.sh" }
 ```
 
-`type`, `description`, `time` e `backend` ainda não têm efeito: ficam
-registrados para a interface nova.
+Tipo, dificuldade, tempo e descrição aparecem no painel; no terminal,
+`labctl lista` mostra só a dificuldade.
 
 Um `verifyN.sh`:
 
@@ -139,7 +147,7 @@ todo verify reprova, roda o `solve.sh` e confere que todo verify aprova.
 
 ```bash
 docker compose exec -u learner linuxlab bash /opt/labs/selftest.sh
-docker compose exec -u learner linuxlab bash /opt/labs/selftest.sh 03 07   # só estes
+docker compose exec -u learner linuxlab bash /opt/labs/selftest.sh 04 08   # só estes
 ```
 
 Ele resolve todos os labs numa pasta temporária (`/tmp`), então não
@@ -153,12 +161,12 @@ docker compose exec -u learner linuxlab bash /opt/labs/test-labctl.sh
 ```
 
 Rode o `selftest.sh` depois de mexer em qualquer `verifyN.sh` — foi ele que achou o
-`pgrep` casando com o próprio `bash -c` no lab 05 e o `grep -qx "- 404: N"`
-sendo lido como opção no lab 09.
+`pgrep` casando com o próprio `bash -c` no lab 06 e o `grep -qx "- 404: N"`
+sendo lido como opção no lab 10.
 
 ## Notas
 
-- Os labs 07 e 08 precisam de rede: o 07 instala `cowsay` via apt; o 08 roda
+- Os labs 08 e 09 precisam de rede: o 08 instala `cowsay` via apt; o 09 roda
   tudo em localhost.
 - Se o pacote `ttyd` não existir no seu mirror, veja a linha comentada no
   Dockerfile para baixar o binário do GitHub.

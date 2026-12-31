@@ -1,0 +1,48 @@
+{
+  "type": "lab",
+  "title": "Portas, sockets e HTTP",
+  "description": "Suba um servidor HTTP, inspecione portas e converse com ele pelo curl.",
+  "difficulty": "Intermediate",
+  "time": 30,
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Suba um servidor HTTP",
+        "text": "step1.md",
+        "verify": "verify1.sh"
+      },
+      {
+        "title": "Quem está escutando?",
+        "text": "step2.md",
+        "verify": "verify2.sh"
+      },
+      {
+        "title": "Baixe a página",
+        "text": "step3.md",
+        "verify": "verify3.sh"
+      },
+      {
+        "title": "Só os cabeçalhos",
+        "text": "step4.md",
+        "verify": "verify4.sh"
+      },
+      {
+        "title": "O IP do container",
+        "text": "step5.md",
+        "verify": "verify5.sh"
+      },
+      {
+        "title": "Desafio: leia o código de status",
+        "text": "step6.md",
+        "verify": "verify6.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

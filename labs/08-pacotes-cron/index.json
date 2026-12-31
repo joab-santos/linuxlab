@@ -1,0 +1,48 @@
+{
+  "type": "lab",
+  "title": "apt, cron e logs",
+  "description": "Instale um pacote, escreva um coletor de métricas e agende-o no cron.",
+  "difficulty": "Intermediate",
+  "time": 35,
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Instale um pacote",
+        "text": "step1.md",
+        "verify": "verify1.sh"
+      },
+      {
+        "title": "O script de coleta",
+        "text": "step2.md",
+        "verify": "verify2.sh"
+      },
+      {
+        "title": "Rode na mão primeiro",
+        "text": "step3.md",
+        "verify": "verify3.sh"
+      },
+      {
+        "title": "Agende no crontab",
+        "text": "step4.md",
+        "verify": "verify4.sh"
+      },
+      {
+        "title": "Ligue o cron e espere",
+        "text": "step5.md",
+        "verify": "verify5.sh"
+      },
+      {
+        "title": "Desafio: o que exatamente foi instalado",
+        "text": "step6.md",
+        "verify": "verify6.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

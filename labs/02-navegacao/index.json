@@ -1,0 +1,51 @@
+{
+  "type": "lab",
+  "title": "Navegação e busca",
+  "description": "Explore uma árvore de diretórios, ache arquivos escondidos e conte o que existe nela.",
+  "difficulty": "Beginner",
+  "time": 25,
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Onde você está",
+        "text": "step1.md"
+      },
+      {
+        "title": "Veja a árvore inteira",
+        "text": "step2.md"
+      },
+      {
+        "title": "Tarefa 1 · achar a chave.txt",
+        "text": "step3.md",
+        "verify": "verify3.sh"
+      },
+      {
+        "title": "Tarefa 2 · contar diretórios",
+        "text": "step4.md",
+        "verify": "verify4.sh"
+      },
+      {
+        "title": "Tarefa 3 · contar os .txt originais",
+        "text": "step5.md",
+        "verify": "verify5.sh"
+      },
+      {
+        "title": "Tarefa 4 · copiar o conteúdo",
+        "text": "step6.md",
+        "verify": "verify6.sh"
+      },
+      {
+        "title": "Desafio: reúna os .txt originais",
+        "text": "step7.md",
+        "verify": "verify7.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

@@ -13,7 +13,7 @@ R=$'\e[0m'; B=$'\e[1m'; G=$'\e[32m'; RD=$'\e[31m'; Y=$'\e[33m'; C=$'\e[36m'; D=$
 die(){ printf '%serro:%s %s\n' "$RD" "$R" "$*" >&2; exit 1; }
 labs(){ find "$LABS_DIR" -mindepth 1 -maxdepth 1 -type d ! -name '_*' -printf '%f\n' | sort; }
 feito(){ grep -qx "$1" "$DONE"; }
-# diretório do aluno: 03-texto -> ~/workspace/lab03 (é o que os briefs dizem)
+# diretório do aluno: 04-texto -> ~/workspace/lab04 (é o que os briefs dizem)
 wdir(){ printf '%s/lab%s' "$WORK" "${1%%-*}"; }
 
 resolve(){
@@ -85,7 +85,7 @@ cmd_passo(){
 
 cmd_passos(){
   local id i=0 t
-  id=$(resolve "") || die "nenhum lab iniciado — comece com: labctl iniciar 0"
+  id=$(resolve "") || die "nenhum lab iniciado — comece com: labctl iniciar 1"
   t=$(cat "$(passo_est "$id")" 2>/dev/null || echo 0)
   printf '\n'
   while IFS= read -r l; do
@@ -130,7 +130,7 @@ cmd_iniciar(){
 }
 
 cmd_brief(){
-  local id; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 0"
+  local id; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 1"
   printf '\n'
   printf '  %sLAB %s · %s%s\n\n' "$B" "${id%%-*}" "$(campo "$id" .title)" "$R"
   recua "$LABS_DIR/$id/$(campo "$id" .details.intro.text)"
@@ -158,7 +158,7 @@ prova(){
 }
 
 cmd_verificar(){
-  local id rc; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 0"
+  local id rc; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 1"
   printf '\n%s  Verificando %s%s\n\n' "$B" "$id" "$R"
   prova "$id"
   rc=$?
@@ -172,7 +172,7 @@ cmd_verificar(){
 }
 
 cmd_resetar(){
-  local id r; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 0"
+  local id r; id=$(resolve "${1:-}") || die "nenhum lab iniciado — comece com: labctl iniciar 1"
   if [ -t 0 ] && [ -d "$(wdir "$id")" ]; then
     printf '  %sisso apaga tudo que você fez em %s%s\n  continuar? [s/N] ' \
       "$Y" "$(wdir "$id")" "$R"
@@ -202,13 +202,34 @@ cmd_progresso(){
 
 cmd_dir(){ local id; id=$(resolve "${1:-}") || return 1; printf '%s\n' "$(wdir "$id")"; }
 
+# numeração antiga (00 a 09) -> atual (01 a 10); roda no entrypoint e não faz
+# nada se o progresso já está na numeração atual
+cmd_migrar(){
+  local ids id novo i velhos=()
+  ids=$({ cat "$CUR" "$DONE"; find "$STATE_DIR" -name 'passo-*' -printf '%f\n' | sed 's/^passo-//'; } 2>/dev/null | sort -ru)
+  for id in $ids; do
+    [[ "$id" == 0[0-9]-* ]] && [ ! -d "$LABS_DIR/$id" ] && velhos+=("$id")
+  done
+  [ "${#velhos[@]}" -gt 0 ] || return 0
+  [ ! -e "$WORK/lab10" ] || die "não migrei o progresso: $WORK/lab10 já existe"
+  for i in 9 8 7 6 5 4 3 2 1 0; do   # do maior para o menor: o destino está sempre livre
+    [ ! -d "$WORK/lab0$i" ] || mv -T "$WORK/lab0$i" "$WORK/lab$(printf '%02d' $((i+1)))" || die "falha ao mover lab0$i"
+  done
+  for id in "${velhos[@]}"; do
+    novo="$(printf '%02d' $((10#${id%%-*}+1)))-${id#*-}"
+    sed -i "s/^$id\$/$novo/" "$DONE"; [ ! -f "$CUR" ] || sed -i "s/^$id\$/$novo/" "$CUR"
+    [ ! -f "$(passo_est "$id")" ] || mv "$(passo_est "$id")" "$(passo_est "$novo")"
+  done
+  printf '  progresso convertido para a numeração de 1 a 10\n'
+}
+
 cmd_banner(){
   printf '\n%s   ██ LinuxLab%s  — laboratório prático de Linux\n' "$B" "$R"
   cmd_progresso
   if [ -s "$CUR" ]; then
     printf '  lab atual: %s%s%s   (labctl brief)\n\n' "$C" "$(cat "$CUR")" "$R"
   else
-    printf '  nunca usou terminal? comece em %slabctl iniciar 0%s\n' "$C" "$R"
+    printf '  nunca usou terminal? comece em %slabctl iniciar 1%s\n' "$C" "$R"
     printf '  já tem prática? veja a lista: %slabctl lista%s\n\n' "$C" "$R"
   fi
 }
@@ -242,6 +263,7 @@ case "${1:-ajuda}" in
   proximo|next|n)           shift; cmd_proximo "$@" ;;
   progresso|progress)       shift; cmd_progresso "$@" ;;
   dir|pasta)                shift; cmd_dir "$@" ;;
+  migrar)                   cmd_migrar ;;
   banner)                   cmd_banner ;;
   *)                        cmd_ajuda ;;
 esac

@@ -15,6 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       python3 shellcheck ttyd \
  && rm -rf /var/lib/apt/lists/*
 
+# o cron não herda o TZ: sem isto os jobs gravam o horário em UTC
+RUN ln -sf "/usr/share/zoneinfo/$TZ" /etc/localtime && echo "$TZ" > /etc/timezone
+
 # Alternativa se 'ttyd' não existir no seu mirror:
 # RUN curl -fsSL -o /usr/local/bin/ttyd \
 #     https://github.com/tsl0922/ttyd/releases/latest/download/ttyd.x86_64 \

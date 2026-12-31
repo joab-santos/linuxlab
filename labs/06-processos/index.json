@@ -1,0 +1,57 @@
+{
+  "type": "lab",
+  "title": "Processos, jobs e sinais",
+  "description": "Encontre, encerre, pause e priorize processos em execução.",
+  "difficulty": "Intermediate",
+  "time": 30,
+  "details": {
+    "intro": {
+      "text": "intro.md",
+      "background": "setup.sh"
+    },
+    "steps": [
+      {
+        "title": "Veja o que está rodando",
+        "text": "step1.md"
+      },
+      {
+        "title": "Tarefa 1 · anote o PID",
+        "text": "step2.md",
+        "verify": "verify2.sh"
+      },
+      {
+        "title": "Tarefa 2 · encerre o travado.sh",
+        "text": "step3.md",
+        "verify": "verify3.sh"
+      },
+      {
+        "title": "Tarefa 3 · um processo que sobrevive ao shell",
+        "text": "step4.md",
+        "verify": "verify4.sh"
+      },
+      {
+        "title": "Tarefa 3 · grave o PID dele",
+        "text": "step5.md",
+        "verify": "verify5.sh"
+      },
+      {
+        "title": "Tarefa 4 · congele sem matar",
+        "text": "step6.md",
+        "verify": "verify6.sh"
+      },
+      {
+        "title": "Tarefa 5 · quem come mais memória",
+        "text": "step7.md",
+        "verify": "verify7.sh"
+      },
+      {
+        "title": "Desafio: prioridade",
+        "text": "step8.md",
+        "verify": "verify8.sh"
+      }
+    ],
+    "finish": {
+      "text": "finish.md"
+    }
+  }
+}

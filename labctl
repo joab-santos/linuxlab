@@ -58,7 +58,7 @@ cmd_passo(){
         "$RD" "$i" "$R"
       dica=$(_dica "$f" "$i")
       [ -n "$dica" ] && printf '  %s↳%s %s\n' "$Y" "$R" \
-        "$(cd "$(wdir "$id")" 2>/dev/null && eval "echo \"$dica\"")"
+        "$(cd "$(wdir "$id")" 2>/dev/null && eval "echo \"$dica\"" 2>/dev/null)"
     fi
   else
     i=1

@@ -40,6 +40,6 @@ check_desafio(){
     _ok "desafio: $t"
   else
     _no "desafio: $t"
-    hint "${dica:+$(cd "$LAB_WORK" 2>/dev/null && eval "echo \"$dica\"") · }o enunciado está no último passo do guia: labctl passos"
+    hint "${dica:+$(cd "$LAB_WORK" 2>/dev/null && eval "echo \"$dica\"" 2>/dev/null) · }o enunciado está no último passo do guia: labctl passos"
   fi
 }

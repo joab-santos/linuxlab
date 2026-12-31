@@ -57,6 +57,7 @@ labctl passo >/dev/null 2>&1
 eq "passo avança quando não há @check"               "$(cat "$HOME/.linuxlab/passo-03-texto")" "2"
 t  "passo não avança com o @check reprovando"        bash -c "labctl passo 2>&1 | grep -q 'ainda não está feito'"
 t  "e mostra a @dica do passo"                       bash -c "labctl passo 2>&1 | grep -q 'top-ips.txt tem 0 linha'"
+eq "a @dica não vaza erro no stderr"                 "$(labctl passo 2>&1 >/dev/null)" ""
 rm -rf "$HOME/workspace/lab03"
 t  "passo avisa quando a pasta do lab sumiu"         bash -c "labctl passo 2>&1 | grep -q 'não existe'"
 
